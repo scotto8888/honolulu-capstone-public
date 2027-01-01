@@ -34,6 +34,7 @@ html, body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -195,13 +196,43 @@ html, body {
   background: var(--accent-hover);
 }
 
-.export-group {
+.export-dropdown {
+  position: relative;
   display: inline-flex;
-  gap: 4px;
 }
 
-.mobile-only {
-  display: none;
+.export-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 165px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-item {
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.dropdown-item:hover {
+  background: var(--bg-subtle);
+  color: var(--accent);
 }
 
 /* Filter Bar */
@@ -210,6 +241,10 @@ html, body {
   border-bottom: 1px solid var(--border);
   padding: 10px 16px;
   z-index: 1001;
+}
+
+#filter-bar.collapsed {
+  display: none;
 }
 
 .filter-row {
@@ -391,11 +426,11 @@ html, body {
   box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
 }
 
-/* Legend */
+/* Legend — top-left directly below Leaflet zoom controls */
 #map-legend {
   position: absolute;
-  bottom: 24px;
-  left: 14px;
+  top: 82px;
+  left: 10px;
   z-index: 900;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(4px);
@@ -697,16 +732,8 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  .mobile-only {
-    display: inline-flex;
-  }
-
-  #filter-bar.collapsed {
-    display: none;
-  }
-
   #map-legend {
-    bottom: 14px;
+    top: 80px;
     left: 10px;
     padding: 6px 9px;
     font-size: 11px;

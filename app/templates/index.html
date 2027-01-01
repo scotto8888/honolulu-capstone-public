@@ -30,6 +30,10 @@
       </div>
 
       <div class="header-actions">
+        <button id="toggleAnalyticsBtn" class="action-btn action-primary" type="button">
+          Insights
+        </button>
+
         <div class="segmented-control" role="group" aria-label="Map Visualization Mode">
           <button id="modeClusters" class="seg-btn active" type="button" data-view="cluster">Clusters</button>
           <button id="modeHeatmap" class="seg-btn" type="button" data-view="heat">Heatmap</button>
@@ -42,15 +46,17 @@
           Near Me
         </button>
 
-        <div class="export-group">
-          <button id="exportCsvBtn" class="action-btn" type="button" title="Download filtered requests as CSV">CSV</button>
-          <button id="exportGeojsonBtn" class="action-btn" type="button" title="Download filtered requests as GeoJSON">GeoJSON</button>
+        <div class="export-dropdown" id="exportDropdown">
+          <button id="exportMenuBtn" class="action-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="Download filtered requests">
+            Export &#9662;
+          </button>
+          <div id="exportMenu" class="export-dropdown-menu hidden" role="menu" aria-labelledby="exportMenuBtn">
+            <button id="exportCsvBtn" class="dropdown-item" type="button" role="menuitem">Download CSV</button>
+            <button id="exportGeojsonBtn" class="dropdown-item" type="button" role="menuitem">Download GeoJSON</button>
+          </div>
         </div>
 
-        <button id="toggleAnalyticsBtn" class="action-btn action-primary" type="button">
-          Insights
-        </button>
-        <button id="toggleFiltersMobile" class="action-btn mobile-only" type="button" aria-expanded="true">
+        <button id="toggleFiltersBtn" class="action-btn active" type="button" aria-expanded="true" title="Show or hide filter bar">
           Filters
         </button>
       </div>

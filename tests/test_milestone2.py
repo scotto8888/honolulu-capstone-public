@@ -185,6 +185,12 @@ class TestMilestone2API:
         assert "/static/css/styles.css" in html
         assert "/static/js/map.js" in html
         assert "Honolulu 311 Explorer" in html
+        assert html.index('id="toggleAnalyticsBtn"') < html.index('id="modeClusters"')
+        assert 'id="exportMenuBtn"' in html
+        assert "Download CSV" in html
+        assert "Download GeoJSON" in html
+        assert 'id="toggleFiltersBtn"' in html
+        assert "mobile-only" not in html
 
         nb_path = os.path.join(ROOT_DIR, "app", "static", "data", "neighborhood_boards.geojson")
         assert os.path.exists(nb_path)
