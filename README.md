@@ -1,31 +1,31 @@
-## Honolulu 311 Service Request Map
+# Honolulu 311 Explorer
 
-This project is a Flask-based web application that displays public 311 service requests on an interactive map. It allows users to view, search, and filter 311 service requests by service type, description, and date range, with request details displayed via interactive Leaflet map popups. The data is updated daily from the City of Honolulu 311 API using a scheduled ingestion script. Project is meant to be compatible with Railway.
+A Flask + PostgreSQL + Leaflet civic open-data web application that ingests, geocodes, visualizes, and analyzes **City and County of Honolulu 311** service requests across Oʻahu. Deployed on Railway with automated daily SODA3 ingestion, rolling retention maintenance, and historical monthly rollups.
 
 ---
 
 ## Features
 
-- **Live Search Filters** for:
-  - Service Type
-  - Description (partial text match)
-  - Date range
-- **Interactive Leaflet Map**
-  - Popups display service type, status, description, and request ID
-  - Map automatically updates from GeoJSON API
-- **Automated Daily Data Ingestion**
-  - Cron job fetches new 311 data daily from the Honolulu API
-  - Tracks insertions, status updates, and skipped unchanged records
-  - Supports logging for transparency
-- **REST API Endpoint**
-  - /api/requests serves valid GeoJSON format for frontend map
-  - Returns enhanced data with SourceRequestID and Description
-- **Status Change Tracking**
-  - When a service request’s status changes, the change is logged with a timestamp
-- **Modular and Deployable**
-  - Flask backend with PostgreSQL database
-  - Deployment-ready on Railway
-  - Ingestion logic split into a standalone service for scheduled execution
+### Interactive Map & Search UX
+- **Marker Clustering & Heatmap Toggle**: Powered by `Leaflet.markercluster` and `Leaflet.heat` for smooth island-wide exploration.
+- **Color-Coded Status Pins & Basemaps**: Distinct markers for `Received / Open`, `In Progress`, `Closed`, `Canceled`, and `Aged Out` with Street (OpenStreetMap), Dark (CARTO), and Satellite (Esri) basemaps.
+- **Structured Filters & Shareable URLs**: Dynamic Category, Status, Area/Town, and ZIP dropdowns, multi-field search (street, description, or request ID like `R2026-...`), quick date presets (`7d` / `30d` / `90d` / `All`), custom date range, and automatic URL query-parameter sync.
+- **Oʻahu Local Utilities**: Toggleable **Honolulu Neighborhood Board** polygon overlay (click any board to filter & zoom), **Near Me** geolocation zoom, and one-click **CSV / GeoJSON** export of filtered requests.
+
+### Civic Insights & Lifecycle Tracking
+- **Request Status Timeline**: Clicking any pin fetches its ordered `StatusChangeLog` transition history (recorded by PostgreSQL triggers) along with open age or measured time-to-close.
+- **Collapsible Insights Drawer**: Chart.js visualizations combining live 30-day data with archived monthly rollups (`MonthlyRequestSummary`) for KPIs, Top Categories, Status Breakdown, Historical Monthly Volume (2025 – present), and Average Resolution Time by Category.
+- **Sync Health Monitoring**: Live `"Synced ..."` indicator in the header backed by `/api/health` and `IngestionRunLog`.
+
+### Automated SODA3 Ingestion & Retention Maintenance
+- **Honolulu Open Data SODA3 Client**: Paginates the City's active **HNL 311 Reports** dataset (`jdy7-ftwe`) via `POST https://data.honolulu.gov/api/v3/views/jdy7-ftwe/query.json` using `X-App-Token`, retries, and HST → UTC timestamp parsing.
+- **Multi-Tier Address Geocoding**: Because `jdy7-ftwe` publishes street/city/ZIP rather than coordinates, the ingestion service resolves Oʻahu coordinates via:
+  1. **US Census Batch Geocoder** (`Public_AR_Current`) cached in `GeocodeCache`
+  2. **Bounded Nominatim** fallback (capped politely per run, cached in `GeocodeCache`)
+  3. **Oʻahu ZIP / Town Centroid** fallback with deterministic micro-jitter
+- **Daily Rolling Retention Policy**:
+  - Open tickets missing from the City's 30-day rolling feed (>3 days absent & >30 days old) automatically transition to `Aged Out`.
+  - `Closed` detail records older than **30 days** and all detail records older than **90 days** are atomically aggregated into `MonthlyRequestSummary` and pruned (`StatusChangeLog` cascades cleanly), followed by `VACUUM ANALYZE`.
 
 ---
 
@@ -33,107 +33,99 @@ This project is a Flask-based web application that displays public 311 service r
 
 ```text
 honolulu-capstone/
-├── app/                         
-│   ├── __init__.py              # Initializes Flask app
-│   ├── routes.py		 # Flask routes and API
-│   ├── db_connect.py            # App-specific DB connection
-│   ├── static/js/map.js         # Leaflet map logic
-│   └── templates/
-│       └── index.html		 # HTML page for the Map
+├── app/
+│   ├── __init__.py                        # Flask app factory
+│   ├── db_connect.py                      # App PostgreSQL connection
+│   ├── routes.py                          # REST API (/api/requests, /filters, /timeline, /analytics, /health)
+│   ├── static/
+│   │   ├── css/styles.css                 # Responsive v2 styles
+│   │   ├── data/neighborhood_boards.geojson  # Official Honolulu Neighborhood Board boundaries
+│   │   └── js/map.js                      # Leaflet map, clustering, heatmap, timeline & Chart.js drawer
+│   └── templates/index.html               # Main application template
 │
-├── ingestion/                   
-│   ├── ingest_311_data.py       # Fetches and inserts 311 data, logs status changes
-│   ├── db_connect.py            # Minimal DB connection for ingestion
-│   └── requirements.txt         # Minimal dependencies for ingestion
-|
+├── ingestion/                             # Self-contained Railway cron service (rootDirectory="ingestion")
+│   ├── db_connect.py                      # Ingestion DB connection
+│   ├── geocoder.py                        # Multi-tier Oahu geocoder + GeocodeCache
+│   ├── ingest_311_data.py                 # Paginated SODA3 ingestion + daily retention maintenance
+│   ├── schema_and_migrate.py              # v2 schema initializer + atomic v1 -> v2 migration
+│   └── requirements.txt                   # Minimal ingestion dependencies
+│
 ├── scripts/
-│   ├── initialize_schema.py     # Creates tables/schema
-│   └── test_connection.py       # Verifies DB connection
-|
-├── run.py                       # Flask app entry point
-├── requirements.txt             # Full app dependencies
-├── Procfile                     # Gunicorn start config for Railway
-├── .env.example                 # Environment variable template
-└── .gitignore                   # File exclusions
+│   ├── initialize_schema.py               # CLI wrapper for ensure_v2_schema_and_migrate()
+│   ├── migrate_v2.py                      # Manual v1 -> v2 migration entrypoint
+│   └── test_connection.py                 # DB connectivity check
+│
+├── tests/
+│   ├── test_milestone1.py                 # Ingestion, date parsing, geocoder & health tests
+│   └── test_milestone2.py                 # Filters, CSV/GeoJSON export, timeline, analytics & GeoJSON tests
+│
+├── run.py                                 # Gunicorn/Flask entry point
+├── Procfile                               # Railway web start command
+├── requirements.txt                       # Full application dependencies
+├── .env.example                           # Environment variable template
+└── LICENSE                                # MIT License
 ```
 
 ---
-## Getting Started
 
-- **1. Clone the Repo**
+## REST API Endpoints
 
-        git clone https://github.com/yourusername/honolulu-capstone.git
-        cd honolulu-capstone
-
-
-- **2. Create a Virtual Environment**
-
-        python -m venv venv
-        venv\Scripts\activate   # or source venv/bin/activate on Mac/Linux
-
-
-- **3. Install Dependencies**
-
-        pip install -r requirements.txt
-
-
-- **4. Set Up Environment Variables**
-    **Create a .env file based on the .env.example template:**
-
-        DATABASE_URL=postgresql://username:password@host:port/dbname
-        FLASK_ENV=development
-
-
-- **5. Initialize the Database**
-
-        python scripts/initialize_schema.py
-
-
-- **6. Ingest initial data**
-        python ingestion/ingest_311_data.py
-
-
-- **7. Run the App (for initial testing)**
-
-        python run.py
-
-    **Then open your browser to: http://localhost:5000**
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/requests` | GeoJSON `FeatureCollection` (or `?format=csv` / `?format=geojson` download). Supports `category`, `type`, `status` (`active`, `open_only`, `all`, or exact status), `city`, `zip`, `desc`, `start`, `end`. |
+| `GET /api/filters` | Distinct live categories, statuses, cities, and ZIP codes with active counts. |
+| `GET /api/requests/<id>/timeline` | Ordered `StatusChangeLog` transition history and open age / measured resolution time. |
+| `GET /api/analytics` | KPIs, top categories, status breakdown, measured resolution benchmarks, and 24-month historical volume trends combining live + archived rollups. |
+| `GET /api/health` | Schema version, active/archived/geocode-cache counts, and latest `IngestionRunLog` status + staleness flag. |
 
 ---
 
-## Deployment (Railway Frontend + API)
-**Required steps:**
-- **1. Create a new Railway project and link this repo**
+## Getting Started (Local Development)
 
-- **2. Set the following Environment Variables in Railway:**
-  - DATABASE_URL (your PostgreSQL connection string)
-  - FLASK_ENV=production
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/scotto8888/honolulu-capstone-public.git
+   cd honolulu-capstone-public
+   ```
 
-- **3. Confirm your Procfile contains:**
-        web: gunicorn run:app
+2. **Create a Python 3.12 virtual environment and install dependencies**
+   ```bash
+   python -m venv .venv
+   # Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-- **4. Ensure run.py is at the root and uses create_app()**
+3. **Configure environment variables**
+   Copy `.env.example` to `.env` and fill in your PostgreSQL `DATABASE_URL` and free Socrata App Token (generated at `https://data.honolulu.gov/profile/edit/developer_settings`):
+   ```env
+   DATABASE_URL=postgresql://username:password@hostname:port/dbname
+   FLASK_ENV=development
+   SOCRATA_APP_TOKEN=your_socrata_app_token_here
+   ```
 
-- **5. Public networking**
-  - Make sure the Railway service is listening on the correct public port
-  - Railway typically maps external traffic to port 8080, but this can vary
-  - You can verify or re-establish your domain via:
-    - Select the Github deployed Flask app Railway service > Settings > Networking > Public Networking
-    - If needed, delete and re-add the domain to refresh its routing
+4. **Initialize schema & ingest data**
+   ```bash
+   python scripts/initialize_schema.py
+   python ingestion/ingest_311_data.py
+   ```
 
-## Deployment (Ingestion Cron Job)
+5. **Run the web app & tests**
+   ```bash
+   python run.py
+   # Open http://localhost:5000
 
-- **1. In Railway, create a **new service** from the same repo**
-- **2. In the new service:**
-   - Set the Root Directory to `ingestion`
-   - Set the Start Command to:
-     
-        python ingest_311_data.py
-     
-   - Add the same `DATABASE_URL` variable.
-   - No need to set FLASK_ENV
-**3. In this Service's Settings > Cron Schedule, set:**
-   
-        0 10 * * *  (for daily ingestion at 10AM UTC)
-   
-**4. Optionally, trigger the job manually to test ingestion**
+   pytest -v
+   ```
+
+---
+
+## Deployment on Railway
+
+1. **PostgreSQL Service**: Provision a Railway PostgreSQL 16 database.
+2. **Web App Service**:
+   - Connect this repo (Root Directory `/`), start command from `Procfile` (`web: gunicorn run:app --bind 0.0.0.0:$PORT`).
+   - Set `DATABASE_URL` and `FLASK_ENV=production`.
+3. **Ingestion Cron Service**:
+   - Create a second service from the same repo with **Root Directory** set to `ingestion`, **Start Command** set to `python ingest_311_data.py`, and **Cron Schedule** set to `0 10 * * *` (daily midnight HST / 10:00 UTC).
+   - Set `DATABASE_URL` and `SOCRATA_APP_TOKEN`.
+   - On its first run, `ingest_311_data.py` automatically initializes (or atomically migrates from v1 to v2) the database schema and seeds the latest 30 days of Honolulu 311 data.

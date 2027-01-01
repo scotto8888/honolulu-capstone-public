@@ -32,3 +32,6 @@ Thumbs.db
 node_modules/
 dist/
 build/
+
+# Test caches
+.pytest_cache/
