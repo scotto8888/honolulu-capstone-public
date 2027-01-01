@@ -1,72 +1,227 @@
 <!DOCTYPE html>
-<!--Updated: 2025-06-22-->
-<!--By Scott O.-->
-<html>
+<html lang="en">
 <head>
-  <title>Honolulu 311 Map</title>
   <meta charset="utf-8" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-    }
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Honolulu 311 Explorer</title>
 
-    #search-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 10px;
-      background: #f4f4f4;
-      border-bottom: 1px solid #ccc;
-    }
-
-    #search-controls input,
-    #search-controls button {
-      padding: 8px;
-      font-size: 14px;
-      border-radius: 4px;
-      border: 1px solid #aaa;
-    }
-
-    #search-controls input {
-      flex: 1 1 150px;
-    }
-
-    #search-controls button {
-      background-color: #007BFF;
-      color: white;
-      border: none;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    #search-controls button:hover {
-      background-color: #0056b3;
-    }
-
-    #map {
-      height: calc(100vh - 60px); /* Adjust map height to account for controls */
-      width: 100%;
-    }
-  </style>
+  <!-- Leaflet 1.9.4 + MarkerCluster 1.5.3 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
 </head>
 <body>
+  <div id="app-shell">
+    <!-- Top Header -->
+    <header id="top-bar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">311</div>
+        <div>
+          <h1>Honolulu 311 Explorer</h1>
+          <div class="status-pills">
+            <span id="resultCountBadge" class="pill pill-count">Loading requests...</span>
+            <span id="syncStatusBadge" class="pill pill-sync" title="Checking latest ingestion status">
+              <span class="status-dot"></span>
+              <span id="syncStatusText">Checking sync...</span>
+            </span>
+          </div>
+        </div>
+      </div>
 
-  <!-- Search Controls -->
-  <div id="search-controls">
-    <input type="text" id="searchType" placeholder="Service Type">
-    <input type="text" id="searchDescription" placeholder="Description">
-    <input type="date" id="startDate">
-    <input type="date" id="endDate">
-    <button id="clearFilters">Clear Filters</button>
+      <div class="header-actions">
+        <div class="segmented-control" role="group" aria-label="Map Visualization Mode">
+          <button id="modeClusters" class="seg-btn active" type="button" data-view="cluster">Clusters</button>
+          <button id="modeHeatmap" class="seg-btn" type="button" data-view="heat">Heatmap</button>
+        </div>
+
+        <button id="toggleNbOverlay" class="action-btn" type="button" title="Toggle Honolulu Neighborhood Board boundaries">
+          NB Overlay
+        </button>
+        <button id="nearMeBtn" class="action-btn" type="button" title="Zoom to your current location on Oʻahu">
+          Near Me
+        </button>
+
+        <div class="export-group">
+          <button id="exportCsvBtn" class="action-btn" type="button" title="Download filtered requests as CSV">CSV</button>
+          <button id="exportGeojsonBtn" class="action-btn" type="button" title="Download filtered requests as GeoJSON">GeoJSON</button>
+        </div>
+
+        <button id="toggleAnalyticsBtn" class="action-btn action-primary" type="button">
+          Insights
+        </button>
+        <button id="toggleFiltersMobile" class="action-btn mobile-only" type="button" aria-expanded="true">
+          Filters
+        </button>
+      </div>
+    </header>
+
+    <!-- Structured Filter Bar -->
+    <section id="filter-bar" aria-label="Request Filters">
+      <div class="filter-row">
+        <label class="filter-field">
+          <span>Category</span>
+          <select id="categoryFilter">
+            <option value="">All Categories</option>
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span>Status</span>
+          <select id="statusFilter">
+            <option value="active" selected>Active (Hide Aged Out)</option>
+            <option value="open_only">Open &amp; In Progress Only</option>
+            <option value="Received">Received</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Closed">Closed</option>
+            <option value="Canceled">Canceled</option>
+            <option value="Aged Out">Aged Out</option>
+            <option value="all">All (Include Aged Out)</option>
+          </select>
+        </label>
+
+        <label class="filter-field">
+          <span>Area / Town</span>
+          <select id="cityFilter">
+            <option value="">All Areas</option>
+          </select>
+        </label>
+
+        <label class="filter-field filter-zip">
+          <span>ZIP</span>
+          <select id="zipFilter">
+            <option value="">All ZIPs</option>
+          </select>
+        </label>
+
+        <label class="filter-field filter-search">
+          <span>Search</span>
+          <input type="text" id="searchDescription" placeholder="Street, description, or ID (R2026-...)" />
+        </label>
+
+        <div class="filter-field filter-presets">
+          <span>Window</span>
+          <div class="preset-group">
+            <button type="button" class="preset-btn" data-days="7">7d</button>
+            <button type="button" class="preset-btn" data-days="30">30d</button>
+            <button type="button" class="preset-btn" data-days="90">90d</button>
+            <button type="button" class="preset-btn active" data-days="">All</button>
+          </div>
+        </div>
+
+        <label class="filter-field filter-date">
+          <span>From</span>
+          <input type="date" id="startDate" />
+        </label>
+
+        <label class="filter-field filter-date">
+          <span>To</span>
+          <input type="date" id="endDate" />
+        </label>
+
+        <div class="filter-field filter-reset">
+          <span>&nbsp;</span>
+          <button id="clearFilters" class="reset-btn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <!-- Active Neighborhood Board Filter Chip -->
+      <div id="activeBoardChip" class="board-chip hidden">
+        <span id="activeBoardLabel"></span>
+        <a id="activeBoardLink" href="#" target="_blank" rel="noopener noreferrer">Board Info ↗</a>
+        <button id="clearBoardFilter" type="button" aria-label="Clear Neighborhood Board filter">&times;</button>
+      </div>
+    </section>
+
+    <!-- Map + Floating Legend + Toast + Slide-Over Analytics Drawer -->
+    <main id="workspace">
+      <div id="map" role="region" aria-label="Honolulu 311 Interactive Map"></div>
+
+      <!-- Floating Status Legend -->
+      <div id="map-legend" aria-label="Pin Status Legend">
+        <div class="legend-title">Status</div>
+        <div class="legend-item"><span class="legend-dot dot-open"></span>Received / Open</div>
+        <div class="legend-item"><span class="legend-dot dot-progress"></span>In Progress</div>
+        <div class="legend-item"><span class="legend-dot dot-closed"></span>Closed</div>
+        <div class="legend-item"><span class="legend-dot dot-canceled"></span>Canceled</div>
+        <div class="legend-item"><span class="legend-dot dot-aged"></span>Aged Out</div>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Collapsible Civic Insights & Analytics Drawer -->
+      <aside id="analytics-drawer" class="drawer closed" aria-label="Civic Insights and Analytics">
+        <div class="drawer-header">
+          <div>
+            <h2>Civic Insights &amp; Trends</h2>
+            <p id="analyticsScopeNote" class="drawer-subtitle">Island-wide live + archived 311 history</p>
+          </div>
+          <button id="closeAnalyticsBtn" class="close-drawer-btn" type="button" aria-label="Close Insights">&times;</button>
+        </div>
+
+        <div class="drawer-body">
+          <!-- KPI Grid -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Active 30d</div>
+              <div id="kpiLiveTotal" class="kpi-value">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Open / In Progress</div>
+              <div id="kpiLiveOpen" class="kpi-value kpi-amber">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Tracked All-Time</div>
+              <div id="kpiAllTime" class="kpi-value kpi-teal">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Avg Resolution</div>
+              <div id="kpiAvgRes" class="kpi-value kpi-green">—</div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>Top Active Issue Categories</h3>
+            <div class="chart-wrap chart-tall">
+              <canvas id="topCategoriesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>Active Status Breakdown</h3>
+            <div class="chart-wrap chart-short">
+              <canvas id="statusBreakdownChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>Monthly Volume Trend (2025 – Present)</h3>
+            <p class="chart-caption">Combines active requests with archived monthly rollups.</p>
+            <div class="chart-wrap">
+              <canvas id="monthlyTrendsChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>Avg Resolution Time by Category (Hours)</h3>
+            <p id="resolutionEmptyState" class="chart-empty hidden">
+              Resolution benchmarks populate as newly opened 311 tickets transition to Closed.
+            </p>
+            <div id="resolutionChartWrap" class="chart-wrap chart-tall">
+              <canvas id="resolutionCategoryChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
   </div>
 
-  <!-- Map Container -->
-  <div id="map"></div>
-
-  <!-- Leaflet JS and Custom Map Logic -->
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 </body>
 </html>
