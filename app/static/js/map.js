@@ -890,18 +890,55 @@ document.getElementById("clearBoardFilter").addEventListener("click", () => {
 });
 
 document.getElementById("nearMeBtn").addEventListener("click", handleNearMe);
-document.getElementById("exportCsvBtn").addEventListener("click", () => exportFiltered("csv"));
-document.getElementById("exportGeojsonBtn").addEventListener("click", () => exportFiltered("geojson"));
+
+// Export dropdown menu
+const exportMenuBtn = document.getElementById("exportMenuBtn");
+const exportMenu = document.getElementById("exportMenu");
+const exportDropdown = document.getElementById("exportDropdown");
+
+function setExportMenuOpen(open) {
+  exportMenu.classList.toggle("hidden", !open);
+  exportMenuBtn.setAttribute("aria-expanded", String(open));
+}
+
+exportMenuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setExportMenuOpen(exportMenu.classList.contains("hidden"));
+});
+
+document.addEventListener("click", (e) => {
+  if (!exportDropdown.contains(e.target)) {
+    setExportMenuOpen(false);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    setExportMenuOpen(false);
+  }
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  setExportMenuOpen(false);
+  exportFiltered("csv");
+});
+document.getElementById("exportGeojsonBtn").addEventListener("click", () => {
+  setExportMenuOpen(false);
+  exportFiltered("geojson");
+});
 
 document.getElementById("toggleAnalyticsBtn").addEventListener("click", () => {
   setAnalyticsDrawer(!state.analyticsOpen);
 });
 document.getElementById("closeAnalyticsBtn").addEventListener("click", () => setAnalyticsDrawer(false));
 
-document.getElementById("toggleFiltersMobile").addEventListener("click", (e) => {
+document.getElementById("toggleFiltersBtn").addEventListener("click", (e) => {
   const bar = document.getElementById("filter-bar");
   const collapsed = bar.classList.toggle("collapsed");
   e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
+  e.currentTarget.classList.toggle("active", !collapsed);
+  // Let Leaflet recalculate map height after filter bar toggles
+  setTimeout(() => map.invalidateSize(), 50);
 });
 
 // Initial Boot: restore URL params, load health + filters + requests
