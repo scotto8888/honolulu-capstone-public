@@ -191,6 +191,8 @@ class TestMilestone2API:
         assert "Download GeoJSON" in html
         assert 'id="toggleFiltersBtn"' in html
         assert "mobile-only" not in html
+        assert 'id="legendToggleBtn"' in html
+        assert 'id="legendBody"' in html
 
         nb_path = os.path.join(ROOT_DIR, "app", "static", "data", "neighborhood_boards.geojson")
         assert os.path.exists(nb_path)

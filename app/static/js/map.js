@@ -941,6 +941,48 @@ document.getElementById("toggleFiltersBtn").addEventListener("click", (e) => {
   setTimeout(() => map.invalidateSize(), 50);
 });
 
+// Collapsible Status Legend + auto-hide when a request popup opens
+const legendToggleBtn = document.getElementById("legendToggleBtn");
+const legendBody = document.getElementById("legendBody");
+const LEGEND_STORAGE_KEY = "hnl311_legend_state";
+
+function setLegendOpen(open, persist = false) {
+  legendBody.classList.toggle("hidden", !open);
+  legendToggleBtn.setAttribute("aria-expanded", String(open));
+  if (persist) {
+    try {
+      window.localStorage.setItem(LEGEND_STORAGE_KEY, open ? "open" : "closed");
+    } catch (_) {
+      // Ignore storage errors in private browsing modes
+    }
+  }
+}
+
+legendToggleBtn.addEventListener("click", () => {
+  const nextOpen = legendBody.classList.contains("hidden");
+  setLegendOpen(nextOpen, true);
+});
+
+// Auto-collapse legend whenever a 311 request popup opens so it never blocks reading
+map.on("popupopen", () => setLegendOpen(false, false));
+
+(function initLegendState() {
+  let saved = null;
+  try {
+    saved = window.localStorage.getItem(LEGEND_STORAGE_KEY);
+  } catch (_) {
+    saved = null;
+  }
+  if (saved === "open") {
+    setLegendOpen(true, false);
+  } else if (saved === "closed") {
+    setLegendOpen(false, false);
+  } else {
+    // Default collapsed on tablets & phones (<= 1024px), expanded on larger desktops
+    setLegendOpen(window.innerWidth > 1024, false);
+  }
+})();
+
 // Initial Boot: restore URL params, load health + filters + requests
 (async function init() {
   const params = new URLSearchParams(window.location.search);

@@ -143,14 +143,24 @@
     <main id="workspace">
       <div id="map" role="region" aria-label="Honolulu 311 Interactive Map"></div>
 
-      <!-- Floating Status Legend -->
+      <!-- Floating Collapsible Status Legend -->
       <div id="map-legend" aria-label="Pin Status Legend">
-        <div class="legend-title">Status</div>
-        <div class="legend-item"><span class="legend-dot dot-open"></span>Received / Open</div>
-        <div class="legend-item"><span class="legend-dot dot-progress"></span>In Progress</div>
-        <div class="legend-item"><span class="legend-dot dot-closed"></span>Closed</div>
-        <div class="legend-item"><span class="legend-dot dot-canceled"></span>Canceled</div>
-        <div class="legend-item"><span class="legend-dot dot-aged"></span>Aged Out</div>
+        <button id="legendToggleBtn" class="legend-toggle" type="button" aria-expanded="false" aria-controls="legendBody" title="Toggle pin status legend">
+          <span class="legend-preview-dots" aria-hidden="true">
+            <span class="legend-dot dot-open"></span>
+            <span class="legend-dot dot-progress"></span>
+            <span class="legend-dot dot-closed"></span>
+          </span>
+          <span class="legend-label">Legend</span>
+          <span class="legend-chevron" aria-hidden="true">&#9662;</span>
+        </button>
+        <div id="legendBody" class="legend-body hidden">
+          <div class="legend-item"><span class="legend-dot dot-open"></span>Received / Open</div>
+          <div class="legend-item"><span class="legend-dot dot-progress"></span>In Progress</div>
+          <div class="legend-item"><span class="legend-dot dot-closed"></span>Closed</div>
+          <div class="legend-item"><span class="legend-dot dot-canceled"></span>Canceled</div>
+          <div class="legend-item"><span class="legend-dot dot-aged"></span>Aged Out</div>
+        </div>
       </div>
 
       <!-- Toast Notifications -->
