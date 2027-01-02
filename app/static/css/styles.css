@@ -426,28 +426,69 @@ html, body {
   box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
 }
 
-/* Legend — top-left directly below Leaflet zoom controls */
+/* Legend — collapsible pill top-left directly below Leaflet zoom controls */
 #map-legend {
   position: absolute;
   top: 82px;
   left: 10px;
   z-index: 900;
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(4px);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 8px 11px;
   box-shadow: var(--shadow);
   font-size: 12px;
+  overflow: hidden;
 }
 
-.legend-title {
-  font-weight: 700;
-  margin-bottom: 5px;
+.legend-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
   color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.legend-toggle:hover {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.legend-preview-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.legend-toggle[aria-expanded="true"] .legend-preview-dots {
+  display: none;
+}
+
+.legend-label {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
+}
+
+.legend-chevron {
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.legend-toggle[aria-expanded="true"] .legend-chevron {
+  transform: rotate(180deg);
+}
+
+.legend-body {
+  padding: 6px 11px 8px;
+  border-top: 1px solid var(--border);
 }
 
 .legend-item {
@@ -735,7 +776,6 @@ html, body {
   #map-legend {
     top: 80px;
     left: 10px;
-    padding: 6px 9px;
     font-size: 11px;
   }
 }
