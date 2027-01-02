@@ -279,6 +279,16 @@ html, body {
   background: #ffffff;
   color: var(--text-main);
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 34px;
+}
+
+/* Prevent iOS/iPadOS Safari native date inputs from overflowing flex columns */
+.filter-field input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 1.2;
 }
 
 .filter-field select:focus,
@@ -302,8 +312,8 @@ html, body {
 }
 
 .filter-date {
-  flex: 0 1 130px;
-  min-width: 120px;
+  flex: 1 1 148px;
+  min-width: 140px;
 }
 
 .filter-reset {
@@ -316,13 +326,14 @@ html, body {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   overflow: hidden;
+  height: 34px;
 }
 
 .preset-btn {
   border: none;
   background: #ffffff;
   color: var(--text-muted);
-  padding: 6px 9px;
+  padding: 0 9px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -339,7 +350,8 @@ html, body {
 }
 
 .reset-btn {
-  padding: 6px 12px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
   background: #f1f5f9;
